@@ -157,7 +157,7 @@ python3 verify_external.py 输出.docx --compare 原始.docx      # 外部交叉
 ```
 
 **LibreOffice 转换失败先查组件是否装全。** 症状是转任何文件都报
-`Error: source file could not be loaded`，连纯文本都转不了 —— 这不是版本问题，
+`Error: source file could not be loaded`，连纯文本都转不了。这不是版本问题，
 是缺 `libreoffice-writer`。有些环境只装了 core、draw、impress，没有 Writer 组件就
 打不开 txt 和 docx。`apt install libreoffice-writer` 之后即可（本机 7.3.7.2 已实测修复）。
 

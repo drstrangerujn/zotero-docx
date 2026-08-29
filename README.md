@@ -52,13 +52,13 @@ Three switches, all off by default: `allow_revisions=True` for documents with un
 
 ## How Zotero stores a citation
 
-As an OOXML complex field — a sequence of runs, not plain text and not a bookmark:
+Zotero stores each citation as an OOXML complex field, a sequence of runs:
 
 ```
 fldChar(begin) → instrText(field code, holds the full CSL JSON) → fldChar(separate) → display text → fldChar(end)
 ```
 
-The whole bibliographic record — authors, journal, abstract, DOI — sits in the field code, so every citation carries its own data.
+The field code holds the whole bibliographic record (authors, journal, abstract, DOI), so every citation carries its own data.
 
 The bibliography style is stored outside the body, in `docProps/custom.xml`, as custom properties named `ZOTERO_PREF_1`, `ZOTERO_PREF_2` and so on. Word caps a single custom property at 255 characters, so Zotero slices the preference blob at 255 and spreads it across numbered properties. Reading it means concatenating in order; writing it means re-slicing and renumbering `pid`.
 
@@ -105,7 +105,7 @@ Field state is also tracked per part rather than reset per paragraph, since a fi
 
 Writing goes through a temp file. Zip integrity, XML parseability and a field-by-field inventory comparison all have to pass before an atomic replace.
 
-The inventory hashes four things per field: the full field code, the display text after `separate`, whether `separate` exists, and the chain of revision wrappers around it (`w:ins`, `w:del`, `w:moveFrom`, `w:moveTo`). The wrapper chain is there because two fields can be byte-identical inside while one sits bare and the other is wrapped in `w:moveFrom` — accept the revisions and the wrapped one disappears along with its citation.
+The inventory hashes four things per field: the full field code, the display text after `separate`, whether `separate` exists, and the chain of revision wrappers around it (`w:ins`, `w:del`, `w:moveFrom`, `w:moveTo`). The wrapper chain is there because two fields can be byte-identical inside while one sits bare and the other is wrapped in `w:moveFrom`. Accept the revisions and the wrapped one disappears along with its citation.
 
 ## Hard boundaries
 
@@ -113,7 +113,7 @@ Text is never merged across these. Moving words past them leaves bookmarks point
 
 - **Between runs**: bookmarks, comment ranges, spell-check marks, permission ranges, move ranges
 - **Wrapping runs**: hyperlinks, revision marks, content controls, smartTags, move blocks
-- **Inside a run**: any direct child other than `w:rPr` and `w:t` — footnote references, images, symbols, tabs, breaks, soft hyphens, page breaks
+- **Inside a run**: any direct child other than `w:rPr` and `w:t`, including footnote references, images, symbols, tabs, breaks, soft hyphens and page breaks
 
 The last rule is written as an exclusion rather than an allowlist of anchor types. An allowlist has to enumerate every case correctly, and anything absent from it gets merged across: with `w:lastRenderedPageBreak` missing from such a list, text on both sides merges and the mark relocates to the end of the run.
 

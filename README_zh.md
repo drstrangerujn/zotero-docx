@@ -13,7 +13,7 @@
 
 用 python-docx 打开论文，给 `paragraph.text` 赋值，保存。这一段里的 Zotero 引用就变成死文本了。不报错，文件照常打开，但 Zotero 点刷新已经没有东西可刷。多数人是在投稿前要换引用格式时才发现。
 
-这类故障不报错，所以这个库默认拒绝：13 类结构风险直接挡掉，改写后的域清单和改写前对不上就丢弃产出，不写文件。
+这类故障不报错，所以这个库默认拒绝。13 类结构风险直接挡掉，改写后的域清单和改写前对不上就丢弃产出，不写文件。
 
 ## 用法
 
@@ -46,13 +46,13 @@ process('论文.docx', '输出.docx',
         new_style='http://www.zotero.org/styles/china-national-standard-gb-t-7714-2015-numeric')
 ```
 
-三个默认关闭的开关：`allow_revisions=True` 用于带未处理修订标记的文档，`allow_heavy_rewrite=True` 用于改动超过正文一半的场景，`overwrite=True` 用于目标文件已存在。
+三个开关默认关闭。文档带未处理的修订标记要传 `allow_revisions=True`，改动超过正文一半要传 `allow_heavy_rewrite=True`，目标文件已存在则要 `overwrite=True`。
 
 `fn` 收到的是跨 run 拼好的文本，拿到的是整句而不是碎片。返回 `None` 表示这段不改。
 
 ## Zotero 怎么存引用
 
-存成 OOXML 的 complex field，一串 run 组成，既不是纯文本也不是书签：
+Zotero 把每条引用存成 OOXML 的 complex field，一串 run 组成：
 
 ```
 fldChar(begin) → instrText(域代码，内含整条文献的 CSL JSON) → fldChar(separate) → 显示文本 → fldChar(end)
@@ -64,7 +64,7 @@ fldChar(begin) → instrText(域代码，内含整条文献的 CSL JSON) → fld
 
 ## 什么情况下会坏
 
-下面的数字来自同一篇论文：37 个引用域、1 个参考文献表、带修订标记。
+下面的数字来自同一篇论文，它有 37 个引用域、1 个参考文献表，带修订标记。
 
 **`paragraph.text = "..."` 会毁掉域。** python-docx 的 setter 先调 `clear()`，把整段的 run 清空再重建，域跟着没了。
 
@@ -105,7 +105,7 @@ fldChar(begin) → instrText(域代码，内含整条文献的 CSL JSON) → fld
 
 写文件走临时文件。zip 完整性、每个 XML 能否解析、域清单逐条比对，全过了才原子替换。
 
-域清单对每个域记四样再算哈希：完整域代码、`separate` 之后的显示文本、有没有 `separate` 标记、外层的修订包装链（`w:ins`、`w:del`、`w:moveFrom`、`w:moveTo`）。记包装链是因为两个域可以内部逐字节相同，但一个裸着、一个被 `w:moveFrom` 包着——接受修订后，被包住的那个连引用一起消失。
+域清单对每个域记四样再算哈希：完整域代码、`separate` 之后的显示文本、有没有 `separate` 标记、外层的修订包装链（`w:ins`、`w:del`、`w:moveFrom`、`w:moveTo`）。记包装链是因为两个域可以内部逐字节相同，但一个裸着、一个被 `w:moveFrom` 包着。接受修订后，被包住的那个连引用一起消失。
 
 ## 硬边界
 
@@ -133,7 +133,7 @@ python3 verify_external.py 输出.docx --compare 原始.docx   # LibreOffice + p
 
 自测多数跑在刻意构造的坏文件上：Bookmark 模式、strict 格式、域缺 end、域缺 separate、真实的 altChunk、书签跨界、批注范围、含锚点的 run 会不会被搬移、文本框嵌套段落会不会被改两次、单片段膨胀会不会被别的片段抵消。
 
-外部验证用两个独立实现读产出文件——自测只能证明自己的假设成立，证明不了别的程序认这个文件。带 `--compare` 时会把两边都转成 PDF 比页数和体积：
+外部验证用两个独立实现读产出文件。自测只能证明自己的假设成立，证明不了别的程序认这个文件。带 `--compare` 时会把两边都转成 PDF 比页数和体积：
 
 ```
 通过 LibreOffice   能完整解析（199635 字节，30 页）

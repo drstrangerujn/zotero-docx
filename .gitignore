@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+*.docx
+!tests/fixtures/*.docx
+.DS_Store
